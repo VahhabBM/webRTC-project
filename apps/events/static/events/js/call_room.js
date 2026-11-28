@@ -1384,6 +1384,7 @@ export class CallRoomController {
       clearInterval(this._breakTimer);
       this._breakTimer = null;
     }
+    this._clearBreakResync();
     if (this.elements.breakBanner) {
       this.elements.breakBanner.hidden = true;
     }
@@ -1591,9 +1592,16 @@ export class CallRoomController {
   }
 
   _startBreakCountdown(durationSec) {
+    this._clearBreakResync();
     if (this._breakTimer) {
       clearInterval(this._breakTimer);
       this._breakTimer = null;
+    }
+    const seconds = Math.max(0, Number(durationSec) || 0);
+    if (seconds <= 0) {
+      this._releaseBreakSheet();
+      this._armBreakResync();
+      return;
     }
     if (this.elements.breakBanner) {
       this.elements.breakBanner.hidden = false;
@@ -1601,7 +1609,7 @@ export class CallRoomController {
     if (this.elements.roundFeedbackPanel) {
       this.elements.roundFeedbackPanel.hidden = false;
     }
-    let remaining = durationSec;
+    let remaining = seconds;
     const updateDisplay = () => {
       if (this.elements.breakCountdown) {
         const m = Math.floor(remaining / 60);
@@ -1616,8 +1624,71 @@ export class CallRoomController {
       if (remaining <= 0) {
         clearInterval(this._breakTimer);
         this._breakTimer = null;
+        this._releaseBreakSheet();
+        this._armBreakResync();
       }
     }, 1000);
+  }
+
+  _releaseBreakSheet() {
+    if (this.elements.breakBanner) this.elements.breakBanner.hidden = true;
+    if (this.elements.roundFeedbackPanel) this.elements.roundFeedbackPanel.hidden = true;
+    this._setGuide("Your next date is starting. Stay on this page.");
+  }
+
+  _clearBreakResync() {
+    if (this._breakResyncTimer) {
+      clearTimeout(this._breakResyncTimer);
+      this._breakResyncTimer = null;
+    }
+    if (this._breakReloadTimer) {
+      clearTimeout(this._breakReloadTimer);
+      this._breakReloadTimer = null;
+    }
+  }
+
+  _armBreakResync() {
+    this._clearBreakResync();
+    this._breakResyncTimer = setTimeout(() => {
+      this._breakResyncTimer = null;
+      if (
+        this.partner ||
+        this.phase === CallRoomPhase.IN_ROUND ||
+        this.phase === CallRoomPhase.PRECONNECTING ||
+        this.phase === CallRoomPhase.EVENT_ENDED ||
+        this._sessionInactive
+      ) {
+        return;
+      }
+      if (this.elements.breakBanner && this.elements.breakBanner.hidden === false) return;
+      this._detachSocket();
+      this.connect();
+      this._armBreakReload();
+    }, 1500);
+  }
+
+  _armBreakReload() {
+    let last = 0;
+    try {
+      last = Number(sessionStorage.getItem("meetakk_break_resync") || 0);
+    } catch {}
+    if (Date.now() - last < 20000) return;
+    this._breakReloadTimer = setTimeout(() => {
+      this._breakReloadTimer = null;
+      if (
+        this.partner ||
+        this.phase === CallRoomPhase.IN_ROUND ||
+        this.phase === CallRoomPhase.PRECONNECTING ||
+        this.phase === CallRoomPhase.EVENT_ENDED
+      ) {
+        return;
+      }
+      if (typeof location === "undefined" || typeof location.reload !== "function") return;
+      try {
+        sessionStorage.setItem("meetakk_break_resync", String(Date.now()));
+      } catch {}
+      location.reload();
+    }, 4000);
   }
 
   _chatDock() {
@@ -1983,6 +2054,7 @@ export class CallRoomController {
 
   async _onEventEnd(payload) {
     this._clearServerWaiting();
+    this._clearBreakResync();
     this._intentionalClose =
       true;
 

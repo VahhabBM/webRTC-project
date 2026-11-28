@@ -1185,7 +1185,6 @@
           }
         } else if (phase === CallRoomPhase.ROUND_ENDING) {
           footer.textContent = 'Round ended — waiting for next pairing…';
-          if (breakBanner) breakBanner.hidden = false;
           if (connBadge) {
             connBadge.textContent = 'BREAK';
             connBadge.className = 'badge break';
