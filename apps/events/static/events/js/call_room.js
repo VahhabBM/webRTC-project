@@ -335,6 +335,7 @@ export class CallRoomController {
       scheduleEscalation;
 
     this.elements = elements;
+    this.elements.chatToggle?.addEventListener("click", () => this._toggleMobileChat());
 
     this.onPhaseChange =
       onPhaseChange;
@@ -1619,14 +1620,39 @@ export class CallRoomController {
     }, 1000);
   }
 
+  _chatDock() {
+    return this.elements.pairChatPanel?.closest?.(".room-dock") || null;
+  }
+
+  _syncChatToggle() {
+    const button = this.elements.chatToggle;
+    if (!button) return;
+    const pairOn = Boolean(this.elements.pairChatPanel && !this.elements.pairChatPanel.hidden);
+    const closed = Boolean(this._chatDock()?.classList.contains("chat-hidden"));
+    button.hidden = !pairOn;
+    button.textContent = closed ? "Chat" : "Hide chat";
+    button.setAttribute("aria-expanded", closed ? "false" : "true");
+  }
+
+  _toggleMobileChat() {
+    const dock = this._chatDock();
+    if (!dock || this.elements.pairChatPanel?.hidden) return;
+    dock.classList.toggle("chat-hidden");
+    this._syncChatToggle();
+  }
+
   _setPairChatVisible(visible) {
     if (this.elements.pairChatPanel) {
       this.elements.pairChatPanel.hidden = !visible;
     }
-    if (!visible && this.elements.pairChatLog) {
-      this.elements.pairChatLog.textContent = "";
+    if (!visible) {
+      this._chatDock()?.classList.remove("chat-hidden");
+      if (this.elements.pairChatLog) {
+        this.elements.pairChatLog.textContent = "";
+      }
       this.elements.pairChatPanel?.classList.remove("has-messages");
     }
+    this._syncChatToggle();
   }
 
   _appendChatMessage(senderLabel, text) {

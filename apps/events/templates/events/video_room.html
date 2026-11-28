@@ -147,6 +147,7 @@
       cursor: pointer;
     }
     .round-feedback-rating button.selected { color: #fbbf24; }
+    .chat-toggle { display: none; }
   .pair-chat-panel {
       flex: 1;
       min-height: 0;
@@ -433,15 +434,33 @@
         pointer-events: none;
       }
       .room-dock > * { pointer-events: auto; }
-      .pair-chat-panel { grid-column: 1 / -1; grid-row: 1; margin-bottom: 8px; }
-      .status-footer { grid-column: 1; grid-row: 2; align-self: center; margin: 0; text-align: left; }
-      .leave-date-wrapper { grid-column: 2; grid-row: 2; justify-self: end; }
+      .chat-toggle:not([hidden]) {
+        display: inline-flex;
+        grid-column: 1 / -1;
+        grid-row: 1;
+        justify-self: end;
+        align-items: center;
+        min-height: 40px;
+        margin-bottom: 8px;
+        border: 1px solid rgb(255 255 255 / 28%);
+        border-radius: 999px;
+        padding: 0.35rem 0.9rem;
+        background: rgb(15 23 42 / 72%);
+        color: #fff;
+        font: inherit;
+        font-weight: 700;
+      }
+      .room-dock.chat-hidden .pair-chat-panel { display: none !important; }
+      .pair-chat-panel { grid-column: 1 / -1; grid-row: 2; margin-bottom: 8px; }
+      .status-footer { grid-column: 1; grid-row: 3; align-self: center; margin: 0; text-align: left; }
+      .leave-date-wrapper { grid-column: 2; grid-row: 3; justify-self: end; }
       .pair-chat-panel {
         max-height: none;
         padding: 8px;
         border: 0;
         border-radius: 16px;
-        background: rgb(15 23 42 / 92%);
+        background: rgb(15 23 42 / 55%);
+        backdrop-filter: blur(16px);
       }
       .pair-chat-title { display: none; }
       .pair-chat-log {
@@ -489,11 +508,11 @@
       }
       .status-footer.is-alert {
         grid-column: 1 / -1;
-        grid-row: 2;
+        grid-row: 3;
       }
       .room-dock:has(.status-footer.is-alert) .leave-date-wrapper {
         grid-column: 1 / -1;
-        grid-row: 3;
+        grid-row: 4;
         justify-self: end;
       }
       .standby-mainroom-banner {
@@ -970,6 +989,7 @@
   </div>
 
   <aside class="room-dock">
+  <button id="chatToggle" class="chat-toggle" type="button" hidden aria-expanded="true">Hide chat</button>
   <div id="pairChatPanel" class="pair-chat-panel" hidden>
     <div class="pair-chat-title" style="font-weight:600;margin-bottom:0.35rem;">In-call chat</div>
     <div id="pairChatLog" class="pair-chat-log" aria-live="polite"></div>
@@ -1096,6 +1116,7 @@
         breakCountdown: document.getElementById('breakCountdown'),
         roundFeedbackPanel: document.getElementById('roundFeedbackPanel'),
         pairChatPanel: document.getElementById('pairChatPanel'),
+        chatToggle: document.getElementById('chatToggle'),
         pairChatLog: document.getElementById('pairChatLog'),
         disconnectNotificationBanner: document.getElementById('disconnectNotificationBanner'),
         leaveDateWrapper: document.getElementById('leaveDateWrapper'),
